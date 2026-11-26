@@ -257,3 +257,24 @@ body[data-time="night"] .label::after { background: #f4c27a; }
   #time *, .rain *, .mode, .back, .tag, .label::after { animation: none !important; }
   #time button[aria-pressed="true"] .ring path, .label::after { stroke-dashoffset: 0; clip-path: none; }
 }
+
+/* ---- phones: the controls move out of the city's way ---------------------------------------
+   Time of day becomes a row along the bottom with the umbrella at its end, and
+   the hint shortens to the gestures a phone actually has. */
+.hint .touch { display: none; }
+@media (max-width: 600px) {
+  .label { font-size: 26px; }
+  .label span { font-size: 17px; }
+  #time {
+    top: auto; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 44px);
+    left: 6px; right: auto; transform: none;
+    flex-direction: row; gap: 0;
+  }
+  #time button { padding: 4px 5px 2px; font-size: 14px; }
+  #time svg { width: 32px; height: 32px; }
+  .rain { top: auto; right: 8px; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 46px); font-size: 14px; }
+  .rain svg { width: 26px; height: 26px; }
+  .hint { left: 18px; transform: none; font-size: 16px; }
+  .hint .keys { display: none; }
+  .hint .touch { display: inline; }
+}
