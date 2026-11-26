@@ -2,7 +2,7 @@
 
 Four Indian cities (Mumbai, Jaipur, Kolkata and Bengaluru), drawn in colour pencil, living through their day.
 
-**Live:** https://sansirk-design.github.io/daylines/
+**Live:** https://daylines.github.io/
 
 Plain HTML/CSS/JS with ES modules and no build step. Three.js r170 loads from a CDN through an import map, with an orthographic isometric camera. Everything is modelled in code.
 
