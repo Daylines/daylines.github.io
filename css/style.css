@@ -1,0 +1,259 @@
+:root {
+  --paper: #f2eee5;
+  --ink: #43363a;
+  --hand: 'Caveat', 'Bradley Hand', 'Segoe Print', cursive;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#city {
+  position: fixed;
+  inset: 0;
+  display: block;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#city.grabbing { cursor: grabbing; }
+
+.label, .hint {
+  position: fixed;
+  transition: color 1.5s;
+  font-family: var(--hand);
+  pointer-events: none;
+  user-select: none;
+}
+.label {
+  top: max(14px, env(safe-area-inset-top));
+  left: 20px;
+  font-size: 30px;
+  font-weight: 700;
+}
+.label span { font-size: 20px; font-weight: 500; opacity: 0.55; margin-left: 6px; }
+.hint {
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 19px;
+  opacity: 0.55;
+  white-space: nowrap;
+}
+
+#hud {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: rgba(243, 234, 215, 0.85);
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
+/* ---- time of day control: hand-drawn, out of the way ---- */
+#time {
+  position: fixed;
+  right: max(14px, env(safe-area-inset-right));
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 2;
+}
+#time button {
+  all: unset;
+  cursor: pointer;
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  padding: 6px 8px 4px;
+  border-radius: 14px 18px 12px 16px;
+  font-family: var(--hand);
+  font-size: 17px;
+  color: var(--ink);
+  opacity: 0.62;
+  transition: opacity .2s, transform .2s, background-color .3s;
+}
+#time button:hover { opacity: 0.9; transform: rotate(-2deg) scale(1.04); }
+#time button:focus-visible { outline: 2px dashed currentColor; outline-offset: 2px; }
+#time button[aria-pressed="true"] { opacity: 1; background: rgba(255, 252, 244, 0.7); box-shadow: 0 1px 0 rgba(60, 40, 40, 0.15); }
+#time button[aria-pressed="true"] span { text-decoration: underline wavy rgba(217, 83, 79, 0.7) 1.5px; text-underline-offset: 3px; }
+#time svg { width: 40px; height: 40px; overflow: visible; }
+#time .ink { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+#time .fill { stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+#time .sun { fill: #f2c14e; }
+#time .dusk { fill: #ee8a4e; }
+#time .moon { fill: #f4e7b4; }
+
+/* At night the page itself goes dark, so the text flips to light pencil. */
+body { transition: background-color 1.5s; }
+body[data-time="night"] { --ink: #efe6d4; background: #2f3550; }
+body[data-time="night"] .label, body[data-time="night"] .hint { color: #efe6d4; }
+body[data-time="night"] #time button[aria-pressed="true"] { background: rgba(40, 46, 70, 0.6); }
+
+/* Gallery labels */
+.tag {
+  position: fixed;
+  left: 0; top: 0;
+  font-family: var(--hand);
+  font-size: 15px;
+  color: var(--ink);
+  white-space: nowrap;
+  pointer-events: none;
+  background: rgba(255, 252, 244, 0.85);
+  padding: 0 6px;
+  border-radius: 8px;
+  opacity: 0;
+  transition: opacity .15s;
+}
+.tag.on { opacity: 1; }
+
+/* City <-> asset list switch, hand-drawn pill under the title */
+.mode {
+  position: fixed;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  right: max(18px, env(safe-area-inset-right));
+  font-family: var(--hand);
+  font-size: 19px;
+  color: var(--ink);
+  text-decoration: none;
+  padding: 2px 12px 3px;
+  border: 1.8px solid currentColor;
+  border-radius: 16px 20px 14px 18px;
+  background: rgba(255, 252, 244, 0.6);
+  transition: transform .2s, background-color .3s, color 1.5s;
+  z-index: 2;
+}
+.mode:hover { transform: rotate(-1.5deg) scale(1.04); background: rgba(255, 252, 244, 0.95); }
+.mode:focus-visible { outline: 2px dashed currentColor; outline-offset: 3px; }
+body[data-time="night"] .mode { background: rgba(40, 46, 70, 0.6); }
+
+/* Sun / moon riding across the sky when the time of day changes */
+#sky { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+#sky svg { position: absolute; left: 0; top: 0; width: 42px; height: 42px; overflow: visible; will-change: transform, opacity; }
+#sky .disc { stroke: #43363a; stroke-width: 2.2; stroke-linejoin: round; }
+#sky .sun .disc { fill: var(--sun, #f2c14e); }
+#sky .sun .rays { stroke: #43363a; stroke-width: 2.4; stroke-linecap: round; fill: none; transform-origin: 0 0; }
+#sky .moon .disc { fill: #f4e7b4; }
+#sky .moon .star { stroke: #f4e7b4; stroke-width: 2.2; stroke-linecap: round; }
+/* Idle life in the sky: the sun breathes and its rays pulse, the moon sways
+   and its stars twinkle, and two pencil clouds drift past. */
+#sky .bob { animation: bob 6s ease-in-out infinite; }
+#sky .moon .bob { animation-duration: 8s; }
+@keyframes bob { 50% { transform: translateY(-2.5px) rotate(-3deg); } }
+#sky .sun .glow { fill: var(--sun, #f2c14e); opacity: .22; transform-origin: 0 0; animation: glow 3.2s ease-in-out infinite; }
+#sky .moon .glow { fill: #f4e7b4; opacity: .16; transform-origin: 0 0; animation: glow 5s ease-in-out infinite; }
+@keyframes glow { 50% { transform: scale(1.2); opacity: .08; } }
+#sky .pulse { transform-origin: 0 0; animation: pulse 2.4s ease-in-out infinite; }
+@keyframes pulse { 50% { transform: scale(1.12); } }
+#sky .moon .star { transform-box: fill-box; transform-origin: center; animation: twinkle 2.6s ease-in-out infinite; }
+#sky .moon .s2 { animation-delay: -0.9s; animation-duration: 3.1s; }
+#sky .moon .s3 { animation-delay: -1.7s; animation-duration: 2.2s; }
+#sky .moon .s4 { animation-delay: -0.4s; animation-duration: 3.6s; }
+@keyframes twinkle { 50% { opacity: .2; transform: scale(.6) rotate(20deg); } }
+#sky .cloud { width: 78px; height: 32px; opacity: 0; }
+#sky .cloud path { fill: #fbf8f1; stroke: #43363a; stroke-width: 1.8; stroke-linejoin: round; }
+body[data-time="night"] #sky .cloud path { fill: #4a5274; stroke: #8f97b8; }
+@media (prefers-reduced-motion: reduce) {
+  #sky .bob, #sky .glow, #sky .pulse, #sky .moon .star { animation: none; }
+}
+
+/* Rain toggle: a small hand-drawn umbrella under the time control */
+.rain {
+  all: unset;
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  top: calc(50% + 170px);
+  display: grid; justify-items: center;
+  padding: 4px 8px 3px;
+  border-radius: 14px 18px 12px 16px;
+  font-family: var(--hand); font-size: 15px; color: var(--ink);
+  opacity: 0.6; cursor: pointer; z-index: 2;
+  transition: opacity .2s, transform .2s, background-color .3s, color 1.5s;
+}
+.rain:hover { opacity: 0.9; transform: rotate(-3deg) scale(1.05); }
+.rain:focus-visible { outline: 2px dashed currentColor; outline-offset: 2px; }
+.rain svg { width: 30px; height: 30px; overflow: visible; }
+.rain .ink { fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; }
+.rain .fill { stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.rain .brolly { fill: #2f6fb3; }
+.rain .drops { stroke: #2f6fb3; opacity: 0; transition: opacity .4s; }
+.rain[aria-pressed="true"] { opacity: 1; background: rgba(255, 252, 244, 0.7); }
+.rain[aria-pressed="true"] .drops { opacity: 1; }
+body[data-time="night"] .rain[aria-pressed="true"] { background: rgba(40, 46, 70, 0.6); }
+
+/* ---- hand-drawn motion ------------------------------------------------------------------
+   Line boil: drawings and labels are re-traced six times a second (#boil in
+   index.html), in step with the city's own ink. Small loops run in steps, "on
+   twos", so they move like frames of hand-drawn animation, not tweens. */
+#time svg, .rain svg, #sky svg, .mode, .tag, .label::after { filter: url(#boil); }
+.label, .back, .hint { filter: url(#boil-text); }
+
+/* The chosen time of day gets a scribbled ring, drawn on when picked. */
+#time button { position: relative; }
+#time .ring {
+  position: absolute; left: -7px; top: -5px;
+  width: calc(100% + 14px); height: calc(100% + 10px);
+  overflow: visible; pointer-events: none; filter: url(#boil);
+}
+#time .ring path {
+  fill: none; stroke: #d9534f; stroke-width: 2.2; stroke-linecap: round; opacity: .75;
+  vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1;
+}
+#time button[aria-pressed="true"] .ring path { animation: ring-draw .45s ease-out forwards; }
+@keyframes ring-draw { to { stroke-dashoffset: 0; } }
+body[data-time="night"] #time .ring path { stroke: #f4c27a; }
+
+/* Icons come alive under the pointer, a few frames at a time. */
+#time svg path, #time svg circle, .rain svg path { transform-box: view-box; transform-origin: 24px 24px; }
+#time button[data-time="morning"]:hover .sun { animation: rise-steps .9s steps(3) infinite alternate; }
+@keyframes rise-steps { from { transform: translateY(2px); } to { transform: translateY(-2.5px); } }
+#time button[data-time="morning"]:hover .ink + .sun + .ink { animation: blink-steps .6s steps(2) infinite; }
+#time button[data-time="afternoon"]:hover .ink { animation: spin-steps .75s steps(3) infinite; }
+@keyframes spin-steps { to { transform: rotate(45deg); } }
+#time button[data-time="evening"]:hover .dusk + .ink { animation: lap-steps .8s steps(2) infinite alternate; }
+@keyframes lap-steps { to { transform: translateX(2.5px); } }
+#time button[data-time="evening"]:hover .dusk { animation: rise-steps 1s steps(3) infinite alternate-reverse; }
+#time button[data-time="night"]:hover .star { animation: blink-steps .5s steps(2) infinite; }
+#time button[data-time="night"]:hover .moon { animation: rock-steps 1s steps(2) infinite alternate; }
+@keyframes blink-steps { 50% { opacity: .25; } }
+@keyframes rock-steps { from { transform: rotate(-6deg); } to { transform: rotate(5deg); } }
+.rain:hover .brolly, .rain[aria-pressed="true"] .brolly { animation: rock-steps .8s steps(2) infinite alternate; }
+.rain[aria-pressed="true"] .drops, .rain:hover .drops { opacity: 1; animation: fall-steps .5s steps(3) infinite; }
+@keyframes fall-steps { from { transform: translateY(-2px); } to { transform: translateY(4px); } }
+
+/* Pencil jiggle on links: two drawings swapped back and forth. */
+.mode:hover, .back:hover { animation: jiggle .36s steps(1) infinite; }
+@keyframes jiggle { 0% { rotate: -1.6deg; } 50% { rotate: 1deg; } }
+
+/* A hand-drawn underline scribbles in under the city's name. */
+.label::after {
+  content: ''; display: block; height: 9px; width: 100%; margin-top: -4px;
+  background: #d9534f; opacity: .7;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 10' preserveAspectRatio='none'%3E%3Cpath d='M3 6 C40 3 80 7.5 120 5 C150 3.4 175 6 197 4.4' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 10' preserveAspectRatio='none'%3E%3Cpath d='M3 6 C40 3 80 7.5 120 5 C150 3.4 175 6 197 4.4' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  clip-path: inset(0 100% 0 0);
+  animation: underline-in .7s 1.3s steps(7) forwards;
+}
+@keyframes underline-in { to { clip-path: inset(0 0 0 0); } }
+body[data-time="night"] .label::after { background: #f4c27a; }
+
+/* Gallery names pop in over three frames. */
+.tag.on { animation: tag-pop .2s steps(3); }
+@keyframes tag-pop { from { scale: .7; rotate: -5deg; } }
+
+@media (prefers-reduced-motion: reduce) {
+  #time svg, .rain svg, #sky svg, .mode, .tag, .label, .back, .hint, #time .ring, .label::after { filter: none; }
+  #time *, .rain *, .mode, .back, .tag, .label::after { animation: none !important; }
+  #time button[aria-pressed="true"] .ring path, .label::after { stroke-dashoffset: 0; clip-path: none; }
+}

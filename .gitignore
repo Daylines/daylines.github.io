@@ -1,0 +1,7 @@
+# reference recordings are large; keep them out of git
+*.mov
+*.mp4
+.DS_Store
+# planning notes stay local
+SPEC.md
+docs/

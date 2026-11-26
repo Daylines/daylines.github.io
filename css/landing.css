@@ -1,0 +1,211 @@
+/* Landing and city select: paper, a self-drawing title, four sketches. */
+
+/* Until a city is open, its UI stays hidden (and vice versa). */
+html:not(.city) #city, html:not(.city) #sky, html:not(.city) .label, html:not(.city) #back,
+html:not(.city) #mode, html:not(.city) .hint, html:not(.city) #time, html:not(.city) #rain { display: none; }
+html.city #landing, html.city #select { display: none; }
+html:not(.city) body { background-size: 512px 512px; }
+
+/* City UI eases in after the hand-off, while the tiles drop in. */
+html.city .label, html.city #back, html.city #mode, html.city .hint, html.city #time, html.city #rain {
+  animation: ui-in .7s .5s both ease-out;
+}
+@keyframes ui-in { from { opacity: 0; translate: 0 6px; } }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---- the strokes ---------------------------------------------------------------------- */
+/* Any path with pathLength=1 draws itself in. --d is its delay, --t its duration. */
+.stroke, .enter path {
+  fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 1; stroke-dashoffset: 1;
+}
+#landing .stroke { stroke-width: 4.5; animation: draw var(--t, .5s) var(--d, 0s) ease-out forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+
+/* ---- landing -------------------------------------------------------------------------- */
+#landing {
+  position: fixed; inset: 0;
+  display: grid; place-content: center; justify-items: center;
+  padding: 24px; gap: 4px;
+  font-family: var(--hand); color: var(--ink);
+  transition: opacity .5s, transform .5s;
+}
+#landing[hidden], #select[hidden] { display: none; }
+#landing.leaving { opacity: 0; transform: translateY(-14px) scale(.98); }
+
+.title { width: min(78vw, 640px); height: auto; overflow: visible; }
+.title text, .t-probe { font-family: var(--hand); font-weight: 700; font-size: 150px; }
+.t-line {
+  fill: none; stroke: var(--ink); stroke-width: 4.6; stroke-linejoin: round;   /* half is masked off inside the letter */
+  /* Longer than any glyph contour, so every outline closes completely. */
+  stroke-dasharray: 2400; stroke-dashoffset: 2400;
+  animation: draw-text 1.4s var(--d) ease-out forwards;
+}
+@keyframes draw-text { to { stroke-dashoffset: 0; } }
+.t-fill { opacity: 0; animation: colour-in .7s var(--d) ease-in-out forwards; }
+@keyframes colour-in {
+  from { opacity: 0; clip-path: inset(0 100% 0 0); }
+  to { opacity: 1; clip-path: inset(0 0 0 0); }
+}
+
+.tagline {
+  margin: 0 0 22px; text-align: center;
+  font-size: clamp(20px, 3.2vw, 28px); opacity: 0;
+  animation: rise .8s 2.15s ease-out forwards;
+}
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: .8; transform: none; } }
+
+.enter {
+  all: unset; position: relative; cursor: pointer;
+  display: grid; place-items: center;
+  width: 150px; height: 60px;
+  font-family: var(--hand); font-size: 30px; font-weight: 700; color: var(--ink);
+  opacity: 0; pointer-events: none;
+}
+#landing.ready .enter { animation: fade-in .4s 2.5s forwards; }
+#landing.ready .enter path { animation: draw .7s 2.5s ease-out forwards; }
+@keyframes fade-in { to { opacity: 1; pointer-events: auto; } }
+.enter svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.enter path { stroke-width: 2.4; }
+.enter span { transition: transform .2s; }
+.enter:hover span, .enter:focus-visible span { transform: rotate(-3deg) scale(1.06); }
+.enter:hover svg, .enter:focus-visible svg { animation: wiggle .5s ease-in-out; }
+.enter:focus-visible path { stroke: #2f6fb3; }
+
+/* ---- city select ---------------------------------------------------------------------- */
+#select {
+  position: fixed; inset: 0;
+  display: grid; align-content: center; justify-items: center;
+  padding: 24px; gap: 3vh;
+  font-family: var(--hand); color: var(--ink);
+  transition: opacity .6s;
+}
+#select.leaving { opacity: 0; transition-delay: .25s; }
+.head { margin: 0; display: grid; justify-items: center; line-height: 1; font-weight: 700; }
+.head .brand { font-size: clamp(34px, 5vw, 48px); }
+.head .ask { font-size: clamp(20px, 2.6vw, 26px); font-weight: 500; opacity: .6; margin-top: 4px; }
+#select .head { opacity: 0; transition: opacity .6s; }
+#select.drawn .head { opacity: 1; }
+
+.cities {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(8px, 2.4vw, 36px);
+  width: min(1100px, 94vw);
+}
+@media (max-width: 720px) { .cities { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.city-card {
+  all: unset; cursor: pointer;
+  display: grid; justify-items: center; gap: 2px;
+  padding: 10px 6px 12px;
+  border-radius: 18px 24px 16px 22px;
+  transition: transform .25s, opacity .5s, background-color .3s;
+}
+.city-card:focus-visible { outline: 2px dashed var(--c); outline-offset: 2px; }
+.city-card:hover { background: rgba(255, 252, 244, .55); }
+.city-card .sketch { width: 100%; height: auto; overflow: visible; }
+.city-card .stroke { stroke-width: 1.7; }
+.city-card .wash { opacity: 0; }
+.city-card .name { font-size: clamp(26px, 3vw, 36px); font-weight: 700; line-height: 1; }
+.city-card .name::after {
+  content: ''; display: block; height: 4px; margin-top: 2px;
+  border-radius: 3px; background: var(--c); opacity: .75;
+  transform: scaleX(0); transform-origin: left; transition: transform .5s;
+}
+.city-card .note { font-size: 19px; opacity: 0; transition: opacity .4s; }
+
+/* Drawn in, card by card. Redraw on hover restarts the same animations. */
+#select.drawn .city-card .stroke { animation: draw .55s calc(var(--i) * .25s + var(--d)) ease-out forwards; }
+#select.drawn .city-card .wash { animation: wash .6s calc(var(--i) * .25s + var(--d)) ease-out forwards; }
+#select.drawn .city-card .name::after { transform: scaleX(1); transition-delay: calc(var(--i) * .25s + 1s); }
+#select.drawn .city-card .note { opacity: .6; transition-delay: calc(var(--i) * .25s + 1.2s); }
+/* Two identical sets so each hover swaps names and restarts exactly once. */
+#select.drawn .city-card.rd-a .stroke { animation: redraw-a .55s calc(var(--d) * .6) ease-out both; }
+#select.drawn .city-card.rd-b .stroke { animation: redraw-b .55s calc(var(--d) * .6) ease-out both; }
+#select.drawn .city-card.rd-a .wash { animation: wash-a .5s calc(var(--d) * .5) ease-out both; }
+#select.drawn .city-card.rd-b .wash { animation: wash-b .5s calc(var(--d) * .5) ease-out both; }
+#select.drawn .city-card.rd-a { animation: wiggle-a .5s ease-in-out; }
+#select.drawn .city-card.rd-b { animation: wiggle-b .5s ease-in-out; }
+@keyframes redraw-a { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes redraw-b { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes wash-a { from { opacity: 0; } to { opacity: var(--o); } }
+@keyframes wash-b { from { opacity: 0; } to { opacity: var(--o); } }
+@keyframes wiggle-a { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-1.6deg) translateY(-2px); } 60% { transform: rotate(1.2deg); } }
+@keyframes wiggle-b { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-1.6deg) translateY(-2px); } 60% { transform: rotate(1.2deg); } }
+@keyframes wash { to { opacity: var(--o); } }
+@keyframes wiggle {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-1.6deg) translateY(-2px); }
+  60% { transform: rotate(1.2deg); }
+}
+
+.city-card:not(.soon):hover .note { opacity: 1; color: var(--c); }
+.city-card.soon .sketch { opacity: .55; }
+.city-card.soon .name { opacity: .7; }
+.city-card.shake { animation: shake .4s ease-in-out; }
+@keyframes shake { 20% { transform: translateX(-5px) rotate(-1deg); } 50% { transform: translateX(4px); } 80% { transform: translateX(-2px); } }
+
+/* Choosing a city: it lifts, the others fade away. */
+#select.leaving .city-card { opacity: 0; transform: translateY(10px); }
+#select.leaving .city-card.chosen { opacity: 1; transform: scale(1.08) rotate(-1deg); }
+
+/* Back to the city select, under the title in the city view. */
+.back {
+  position: fixed;
+  top: calc(max(14px, env(safe-area-inset-top)) + 42px); left: 22px;
+  font-family: var(--hand); font-size: 19px; color: var(--ink);
+  text-decoration: none; opacity: .6; z-index: 2;
+  transition: opacity .2s, transform .2s, color 1.5s;
+}
+.back:hover { opacity: 1; transform: translateX(-3px) rotate(-1deg); }
+.back:focus-visible { outline: 2px dashed currentColor; outline-offset: 3px; }
+body[data-time="night"] .back { color: #efe6d4; }
+/* On the city select it leads back to the landing, in the same top-left spot. */
+#select .back { top: max(18px, env(safe-area-inset-top)); opacity: 0; transition: opacity .4s .4s, transform .2s; }
+#select.drawn .back { opacity: .6; }
+#select.drawn .back:hover { opacity: 1; }
+#select.leaving .back { opacity: 0; transition-delay: 0s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .stroke, .enter path, .t-line { animation-duration: 1ms !important; animation-delay: 0s !important; }
+  .t-fill, .tagline, .wash, .enter, #landing.ready .enter { animation-duration: 1ms !important; animation-delay: 0s !important; }
+  .city-card, .city-card.rd-a, .city-card.rd-b, .enter svg { animation: none !important; }
+}
+
+/* Signature at the bottom centre of the front pages. */
+.credit {
+  position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  font-family: var(--hand); font-size: 20px; color: var(--ink); opacity: 0;
+  pointer-events: none; white-space: nowrap;
+  animation: credit-in .8s 2.9s ease-out forwards;
+}
+@keyframes credit-in { to { opacity: .6; } }
+html.city .credit { display: none; }
+@media (prefers-reduced-motion: reduce) { .credit { animation: none; opacity: .6; } }
+
+/* ---- hand-drawn motion on the front pages -----------------------------------------------
+   The drawings boil (re-traced six times a second, #boil) and the doodles move
+   in steps, a few frames at a time, like a flip book. */
+.title, .enter svg, .city-card .sketch, .doodles svg { filter: url(#boil); }
+.tagline, .credit, .head, .city-card .name, .city-card .note, #select .back { filter: url(#boil-text); }
+.doodles { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+html.city .doodles { display: none; }
+.doodles path { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.flock { position: absolute; top: 13vh; left: 0; width: 120px; opacity: 0; animation: fly 42s 3s linear infinite; }
+@keyframes fly {
+  0% { opacity: .65; transform: translate(-160px, 0); }
+  50% { transform: translate(50vw, -4vh); }
+  100% { opacity: .65; transform: translate(calc(100vw + 40px), 2vh); }
+}
+.bird .up { animation: flap .36s steps(1) infinite; }
+.bird .down { opacity: 0; animation: flap-b .36s steps(1) infinite; }
+.bird:nth-child(2) path { animation-delay: -.12s; }
+.bird:nth-child(3) path { animation-delay: -.24s; }
+@keyframes flap { 50% { opacity: 0; } }
+@keyframes flap-b { 50% { opacity: 1; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .title, .enter svg, .city-card .sketch, .doodles svg, .tagline, .credit, .head, .city-card .name, .city-card .note, #select .back { filter: none; }
+  .doodles { display: none; }
+}
